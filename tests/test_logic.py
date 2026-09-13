@@ -34,38 +34,38 @@ class TestCGPALogic(unittest.TestCase):
 
     def test_compute_cgpa_valid(self):
         """Test valid CGPA calculation with typical inputs."""
-        result = compute_cgpa(self.valid_grades, self.valid_credits)
+        result = compute_cgpa(self.valid_grades, self.valid_credits).get("cgpa")
         self.assertAlmostEqual(result, self.expected_cgpa, places=2)
 
     def test_compute_cgpa_boundary_values(self):
         """Test boundary values for grades and credits."""
         # Minimum valid grades (0.0)
-        result = compute_cgpa([0.0, 0.0], [10, 10])
+        result = compute_cgpa([0.0, 0.0], [10, 10]).get("cgpa")
         self.assertEqual(result, 0.0)
 
         # Maximum valid grades (10.0)
-        result = compute_cgpa([10.0, 10.0], [10, 10])
+        result = compute_cgpa([10.0, 10.0], [10, 10]).get("cgpa")
         self.assertEqual(result, 10.0)
 
         # Mixed boundary values
-        result = compute_cgpa([0.0, 10.0], [10, 10])
+        result = compute_cgpa([0.0, 10.0], [10, 10]).get("cgpa")
         self.assertEqual(result, 5.0)
 
     def test_compute_cgpa_edge_cases(self):
         """Test edge cases and error conditions."""
         # Empty lists
-        self.assertIsNone(compute_cgpa([], []))
+        self.assertIsNone(compute_cgpa([], []).get("cgpa"))
 
         # Mismatched lengths
-        self.assertIsNone(compute_cgpa([8.0, 9.0], [20]))
-        self.assertIsNone(compute_cgpa([8.0], [20, 22]))
+        self.assertIsNone(compute_cgpa([8.0, 9.0], [20]).get("cgpa"))
+        self.assertIsNone(compute_cgpa([8.0], [20, 22]).get("cgpa"))
 
         # Zero total credits
-        self.assertIsNone(compute_cgpa([8.0], [0]))
-        self.assertIsNone(compute_cgpa([8.0, 9.0], [0, 0]))
+        self.assertIsNone(compute_cgpa([8.0], [0]).get("cgpa"))
+        self.assertIsNone(compute_cgpa([8.0, 9.0], [0, 0]).get("cgpa"))
 
         # Single semester
-        result = compute_cgpa([7.5], [20])
+        result = compute_cgpa([7.5], [20]).get("cgpa")
         self.assertEqual(result, 7.5)
 
     def test_compute_cgpa_precision(self):
@@ -73,7 +73,7 @@ class TestCGPALogic(unittest.TestCase):
         grades = [8.333, 9.666, 7.125]
         credits = [18, 22, 20]
         expected = (8.333*18 + 9.666*22 + 7.125*20) / (18+22+20)
-        result = compute_cgpa(grades, credits)
+        result = compute_cgpa(grades, credits).get("cgpa")
         self.assertAlmostEqual(result, expected, places=3)
 
     def test_classify_cgpa_boundaries(self):
@@ -123,30 +123,30 @@ class TestCGPALogic(unittest.TestCase):
     def test_compute_cgpa_with_various_credit_distributions(self):
         """Test CGPA calculation with different credit distributions."""
         # Equal credits
-        result = compute_cgpa([7.0, 8.0, 9.0], [20, 20, 20])
+        result = compute_cgpa([7.0, 8.0, 9.0], [20, 20, 20]).get("cgpa")
         self.assertAlmostEqual(result, 8.0, places=2)
 
         # Unequal credits (weighted average)
-        result = compute_cgpa([7.0, 8.0, 9.0], [10, 20, 30])
+        result = compute_cgpa([7.0, 8.0, 9.0], [10, 20, 30]).get("cgpa")
         expected = (7.0*10 + 8.0*20 + 9.0*30) / 60
         self.assertAlmostEqual(result, expected, places=2)
 
         # Very uneven credits
-        result = compute_cgpa([5.0, 9.0], [5, 30])
+        result = compute_cgpa([5.0, 9.0], [5, 30]).get("cgpa")
         expected = (5.0*5 + 9.0*30) / 35
         self.assertAlmostEqual(result, expected, places=2)
 
     def test_compute_cgpa_error_conditions(self):
         """Test various error conditions that should return None."""
         # Negative credits
-        self.assertIsNone(compute_cgpa([8.0], [-5]))
+        self.assertIsNone(compute_cgpa([8.0], [-5]).get("cgpa"))
 
         # Negative grades (though input validation should prevent this)
-        self.assertIsNone(compute_cgpa([-1.0], [20]))
+        self.assertIsNone(compute_cgpa([-1.0], [20]).get("cgpa"))
 
         # Extremely large values
-        self.assertIsNone(compute_cgpa([8.0], [10000]))
-        self.assertIsNone(compute_cgpa([100.0], [20]))
+        self.assertIsNone(compute_cgpa([8.0], [10000]).get("cgpa"))
+        self.assertIsNone(compute_cgpa([100.0], [20]).get("cgpa"))
 
     def test_classification_consistency(self):
         """Test that classification is consistent across similar values."""
@@ -176,13 +176,13 @@ class TestCGPALogic(unittest.TestCase):
         self.assertIsNone(grade_letter_to_point("Z"))
 
     def test_compute_sgpa_fail_rule(self):
-        """SGPA must be 0.0 if any credit-bearing subject is failed."""
-        self.assertEqual(compute_sgpa([9.0, 0.0, 8.0], [4, 3, 3]), 0.0)
+        """SGPA must be None if any credit-bearing subject is failed."""
+        self.assertIsNone(compute_sgpa([9.0, 0.0, 8.0], [4, 3, 3]).get("sgpa"))
 
     def test_compute_sgpa_no_fail(self):
         """SGPA should follow weighted average when no subject is failed."""
         expected = (9.0 * 4 + 8.0 * 3 + 7.0 * 3) / 10
-        self.assertAlmostEqual(compute_sgpa([9.0, 8.0, 7.0], [4, 3, 3]), expected, places=3)
+        self.assertAlmostEqual(compute_sgpa([9.0, 8.0, 7.0], [4, 3, 3]).get("sgpa"), expected, places=3)
 
     def test_gpa_percentage_conversion(self):
         """Test CGPA/SGPA percentage conversion using formula (GPA - 0.75) × 10."""
@@ -207,9 +207,9 @@ class TestCGPALogic(unittest.TestCase):
 
     def test_target_feasibility_classification(self):
         """Test planner feasibility labels."""
-        self.assertEqual(classify_target_feasibility(-0.2), "Already Achieved")
-        self.assertEqual(classify_target_feasibility(8.75), "Feasible")
-        self.assertEqual(classify_target_feasibility(10.5), "Not Feasible")
+        self.assertEqual(classify_target_feasibility(-0.2), "Already Done")
+        self.assertEqual(classify_target_feasibility(8.75), "Possible")
+        self.assertEqual(classify_target_feasibility(10.5), "Impossible")
 
     def test_smarter_analytics_metrics(self):
         """Test trend slope, consistency score, strongest/weakest outputs."""
@@ -242,6 +242,50 @@ class TestCGPALogic(unittest.TestCase):
         self.assertIn("realistic", scenarios)
         self.assertIn("best", scenarios)
 
+
+    def test_build_breakdown_logic(self):
+        from src.logic import build_breakdown, build_subject_breakdown
+        import pandas as pd
+        df = build_breakdown(3, [20, 20, 20], [8.0, None, 9.0])
+        self.assertTrue(isinstance(df, pd.DataFrame))
+        df_sub = build_subject_breakdown(['A', 'B'], [3, 4], [8.0, 9.0])
+        self.assertTrue(isinstance(df_sub, pd.DataFrame))
+        
+    def test_analytics_edge_cases(self):
+        from src.logic import semester_trend_slope, consistency_score, strongest_weakest_semester
+        self.assertEqual(semester_trend_slope([8.0]), 0.0)
+        self.assertEqual(consistency_score([8.0]), 100.0)
+        self.assertEqual(consistency_score([8.0, 8.0, 8.0]), 100.0)
+        res = strongest_weakest_semester([])
+        self.assertEqual(res['strongest_semester'], 0)
+        
+    def test_predictions_edge_cases(self):
+        from src.logic import predict_final_cgpa_range, what_if_simulator
+        self.assertIsNone(predict_final_cgpa_range([8.0], [0], 0))
+        self.assertIsNone(what_if_simulator([8.0], [0], 0))
+        self.assertIsNone(predict_final_cgpa_range([None], [20], 20))
+        self.assertIsNone(what_if_simulator([None], [20], 20))
+        
+    def test_missing_logic_branches(self):
+        from src.logic import get_scheme_credits, compute_sgpa, grade_letter_to_point, sgpa_to_percentage, required_sgpa_for_target, consistency_score, predict_final_cgpa_range, what_if_simulator
+        self.assertEqual(get_scheme_credits('rc1920', 10), [16, 18, 23, 24, 22, 22, 17, 18, 18, 18])
+        self.assertEqual(get_scheme_credits('rc1920', 4), [16, 18, 23, 24])
+        self.assertEqual(get_scheme_credits('rc1920', None), [16, 18, 23, 24, 22, 22, 17, 18])
+        self.assertEqual(compute_sgpa([], []), {'sgpa': None, 'status': 'error'})
+        self.assertEqual(compute_sgpa([8.0], [4, 4]), {'sgpa': None, 'status': 'error'})
+        self.assertEqual(compute_sgpa([None, 8.0], [4, 4]), {'sgpa': None, 'status': 'invalid_input'})
+        self.assertIsNone(grade_letter_to_point(''))
+        self.assertEqual(sgpa_to_percentage(8.0, 'cbse'), 76.0)
+        self.assertEqual(sgpa_to_percentage(8.0, 'direct'), 80.0)
+        self.assertIsNone(required_sgpa_for_target(8.0, -5, 8.5, 20))
+        self.assertIsNone(required_sgpa_for_target(15.0, 20, 8.5, 20))
+        self.assertIsNone(required_sgpa_for_target(-1.0, 20, 8.5, 20))
+        self.assertIsNone(required_sgpa_for_target(8.0, 20, 11.0, 20))
+        self.assertIsNone(required_sgpa_for_target(8.0, 20, -1.0, 20))
+        self.assertIsNone(predict_final_cgpa_range([8.0], [20], -1))
+        self.assertIsNone(what_if_simulator([8.0], [20], -1))
+
+
 class TestPerformance(unittest.TestCase):
     """Performance tests for CGPA calculation logic."""
 
@@ -256,7 +300,7 @@ class TestPerformance(unittest.TestCase):
 
         # Measure execution time
         start_time = time.time()
-        result = compute_cgpa(grades, credits)
+        result = compute_cgpa(grades, credits).get("cgpa")
         end_time = time.time()
 
         # Should complete in reasonable time (< 100ms)
@@ -264,6 +308,9 @@ class TestPerformance(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertGreater(result, 7.0)
         self.assertLess(result, 8.0)
-
-if __name__ == "__main__":
-    unittest.main()
+def test_update_cgpa_with_new_semester():
+    from src.logic import update_cgpa_with_new_semester
+    # Normal case
+    assert abs(update_cgpa_with_new_semester(8.0, 40, 9.0, 20) - 8.3333333333) < 1e-5
+    # Zero credits total
+    assert update_cgpa_with_new_semester(8.0, 0, 9.0, 0) is None
